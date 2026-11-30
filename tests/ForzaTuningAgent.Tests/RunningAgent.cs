@@ -31,10 +31,12 @@ internal sealed class RunningAgent : IAsyncDisposable
 
     public TelemetryHub Hub => _app.Services.GetRequiredService<TelemetryHub>();
 
-    public static async Task<RunningAgent> StartAsync(AgentOptions? options = null)
+    /// <summary>The version check is off unless a fake GitHub is given: the tests never touch the network.</summary>
+    public static async Task<RunningAgent> StartAsync(AgentOptions? options = null, HttpMessageHandler? gitHub = null)
     {
         options ??= new AgentOptions();
-        var app = AgentHost.Build(options with { UdpPort = 0, WebSocketPort = 0, CheckForUpdates = false });
+        options = options with { UdpPort = 0, WebSocketPort = 0, CheckForUpdates = gitHub is not null && options.CheckForUpdates };
+        var app = AgentHost.Build(options, updateHandler: gitHub);
         await app.StartAsync();
         var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
         return new RunningAgent(app, new Uri(address).Port);
