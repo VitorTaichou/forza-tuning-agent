@@ -1,18 +1,15 @@
 #!/usr/bin/env bash
-# Installs the Forza Tuning Agent for the current user (experimental on Linux), from the
-# files extracted from the release archive. It downloads nothing and never uses sudo.
-# It writes only to:
-#   ~/.local/bin/forza-tuning-agent                        the program
-#   ~/.local/share/forza-tuning-agent/                     update.sh and uninstall.sh
-#   ~/.config/systemd/user/forza-tuning-agent.service      start with the session
+# Sets the Forza Tuning Agent up to run from the folder this script is in (experimental on
+# Linux). The agent is portable: nothing is copied anywhere. This script only registers a
+# systemd user service that runs the binary of this folder, and starts it:
+#   ~/.config/systemd/user/forza-tuning-agent.service
+# It downloads nothing and never uses sudo.
 set -euo pipefail
 
 binary="ForzaTuningAgent"
-bin_dir="${HOME}/.local/bin"
-share_dir="${XDG_DATA_HOME:-${HOME}/.local/share}/forza-tuning-agent"
 unit_dir="${XDG_CONFIG_HOME:-${HOME}/.config}/systemd/user"
 unit="forza-tuning-agent.service"
-source_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 if [ "$(id -u)" -eq 0 ]; then
   echo "Run this script as your own user, not as root." >&2
@@ -23,42 +20,48 @@ if [ "$(uname -m)" != "x86_64" ]; then
   exit 1
 fi
 
-echo "Forza Tuning Agent - install"
+echo "Forza Tuning Agent - set up in this folder"
 
-if [ ! -f "${source_dir}/${binary}" ]; then
+if [ ! -f "${here}/${binary}" ]; then
   echo "${binary} was not found next to this script." >&2
   echo "Extract the whole archive first, then run install.sh from the extracted folder." >&2
   exit 1
 fi
 
-has_systemd=false
-if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
-  has_systemd=true
+tmp="${TMPDIR:-/tmp}"
+case "${here}/" in
+  "${tmp%/}"/*)
+    echo "This folder is inside the temporary folder, which gets cleaned up: ${here}" >&2
+    echo "Move the whole folder to where you want to keep the agent and run install.sh from there." >&2
+    exit 1
+    ;;
+esac
+case "${here}" in
+  *'"'* | *'\'* | *$'\n'*)
+    echo "This folder has a quote, a backslash or a line break in its path: ${here}" >&2
+    echo "Move it to a folder with a simpler path and run install.sh from there." >&2
+    exit 1
+    ;;
+esac
+
+chmod 755 "${here}/${binary}"
+
+if ! command -v systemctl >/dev/null 2>&1 || ! systemctl --user show-environment >/dev/null 2>&1; then
+  echo "systemd user services are not available here: start the agent yourself with"
+  echo "  ${here}/${binary}"
+  exit 0
 fi
 
-if [ "${has_systemd}" = true ]; then
-  systemctl --user stop "${unit}" >/dev/null 2>&1 || true
-fi
+systemctl --user stop "${unit}" >/dev/null 2>&1 || true
 
-mkdir -p "${bin_dir}"
-install -m 755 "${source_dir}/${binary}" "${bin_dir}/forza-tuning-agent"
-
-# Kept with the program, so that it can be updated or removed without the archive.
-mkdir -p "${share_dir}"
-for script in update.sh uninstall.sh; do
-  if [ -f "${source_dir}/${script}" ]; then
-    install -m 755 "${source_dir}/${script}" "${share_dir}/${script}"
-  fi
-done
-
-if [ "${has_systemd}" = true ]; then
-  mkdir -p "${unit_dir}"
-  cat > "${unit_dir}/${unit}" <<'UNIT'
+mkdir -p "${unit_dir}"
+# In a unit file a percent sign is written twice.
+cat > "${unit_dir}/${unit}" <<UNIT
 [Unit]
 Description=Forza Tuning Agent (Forza Horizon telemetry relay on 127.0.0.1)
 
 [Service]
-ExecStart=%h/.local/bin/forza-tuning-agent
+ExecStart="${here//%/%%}/${binary}"
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=true
@@ -66,16 +69,26 @@ NoNewPrivileges=true
 [Install]
 WantedBy=default.target
 UNIT
-  systemctl --user daemon-reload
-  systemctl --user enable --now "${unit}"
-  echo "Installed in ${bin_dir}/forza-tuning-agent and started as the user service ${unit}."
-  echo "Log: journalctl --user -u ${unit}"
-else
-  echo "Installed in ${bin_dir}/forza-tuning-agent."
-  echo "systemd user services are not available here: start the agent yourself."
+systemctl --user daemon-reload
+systemctl --user enable --now "${unit}"
+
+# Version 0.1.1 was not portable and kept a copy in these places.
+old_bin="${HOME}/.local/bin/forza-tuning-agent"
+old_share="${XDG_DATA_HOME:-${HOME}/.local/share}/forza-tuning-agent"
+if [ "${old_bin}" != "${here}/${binary}" ]; then
+  rm -f "${old_bin}"
+fi
+if [ "${old_share}" != "${here}" ]; then
+  rm -rf "${old_share}"
 fi
 
-echo "To update or remove it later: ${share_dir}/update.sh and ${share_dir}/uninstall.sh"
+echo "Done. The agent is running as the user service ${unit}."
+echo
+echo "  Where:  ${here}"
+echo "          The agent runs from this folder. Nothing was copied anywhere else."
+echo "          Keep the folder. If you move it, run install.sh again from the new place."
+echo "  Log:    journalctl --user -u ${unit}"
+echo "  Later:  ./update.sh and ./uninstall.sh in this folder."
 echo
 echo "Next: in the game, turn Data Out on with IP 127.0.0.1 and port 9999,"
 echo "then open https://forza-tuning.vercel.app and go to Telemetry."

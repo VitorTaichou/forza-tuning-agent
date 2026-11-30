@@ -28,11 +28,16 @@ sed -i 's/\r$//; s/$/\r/' "${work}/${win}"/*.bat
 printf '%s\r\n' \
   'Forza Tuning Agent' \
   '' \
-  'Run install.bat. It needs no administrator rights.' \
-  'Afterwards you can delete this folder: to update or remove the agent,' \
-  'search the Start menu for "Forza Tuning Agent".' \
+  'The agent is portable: it runs from this folder and nothing is copied anywhere else.' \
+  'Put the folder where you want to keep it, then run install.bat.' \
   '' \
-  'enable-loopback.bat is only for the Microsoft Store / Xbox app version of the game.' \
+  'install.bat          makes the agent start with Windows, adds shortcuts to the' \
+  '                     Start menu and starts it. Needs no administrator rights.' \
+  'update.bat           downloads the latest version into this folder.' \
+  'uninstall.bat        stops the agent and removes its shortcuts. Then delete this folder.' \
+  'enable-loopback.bat  only for the Microsoft Store / Xbox app version of the game.' \
+  '' \
+  'If you move the folder, run install.bat again from the new place.' \
   '' \
   'More: https://github.com/VitorTaichou/forza-tuning-agent' \
   > "${work}/${win}/README.txt"
@@ -44,8 +49,14 @@ chmod 755 "${work}/${linux}/ForzaTuningAgent" "${work}/${linux}"/*.sh
 printf '%s\n' \
   'Forza Tuning Agent' \
   '' \
-  'Run ./install.sh as your own user. It never uses sudo.' \
-  'Afterwards you can delete this folder.' \
+  'The agent is portable: it runs from this folder and nothing is copied anywhere else.' \
+  'Put the folder where you want to keep it, then run ./install.sh as your own user.' \
+  'It registers a systemd user service and never uses sudo.' \
+  '' \
+  './update.sh     downloads the latest version into this folder.' \
+  './uninstall.sh  stops the agent and removes the service. Then delete this folder.' \
+  '' \
+  'If you move the folder, run ./install.sh again from the new place.' \
   '' \
   'More: https://github.com/VitorTaichou/forza-tuning-agent' \
   > "${work}/${linux}/README.txt"

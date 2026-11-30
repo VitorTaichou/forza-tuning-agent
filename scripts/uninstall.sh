@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Removes the Forza Tuning Agent of the current user. It never uses sudo.
+# Stops using the Forza Tuning Agent: stops it and removes its systemd user service.
+# The agent is portable, so this folder is all there is left: delete it to remove the
+# agent completely. It never uses sudo.
 set -euo pipefail
 
-bin="${HOME}/.local/bin/forza-tuning-agent"
-share_dir="${XDG_DATA_HOME:-${HOME}/.local/share}/forza-tuning-agent"
+binary="ForzaTuningAgent"
 unit_dir="${XDG_CONFIG_HOME:-${HOME}/.config}/systemd/user"
 unit="forza-tuning-agent.service"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "Forza Tuning Agent - uninstall"
 
@@ -14,10 +16,9 @@ if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/d
   rm -f "${unit_dir}/${unit}"
   systemctl --user daemon-reload
 else
-  pkill -u "$(id -u)" -f "^${bin}" >/dev/null 2>&1 || true
+  pkill -u "$(id -u)" -f "^${here}/${binary}" >/dev/null 2>&1 || true
   rm -f "${unit_dir}/${unit}"
 fi
 
-rm -f "${bin}" "${HOME}/.local/bin/forza-tuning-agent.json"
-rm -rf "${share_dir}"
-echo "The agent was removed."
+echo "The agent was stopped and no longer starts with your session."
+echo "To remove it completely, delete this folder: ${here}"

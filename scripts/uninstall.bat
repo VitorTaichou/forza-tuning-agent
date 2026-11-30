@@ -1,49 +1,31 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 
-rem Removes the Forza Tuning Agent of the current user: stops it, removes the
-rem startup shortcut and deletes its folder. Needs no administrator rights.
+rem Stops using the Forza Tuning Agent: stops it and removes its shortcuts (start with
+rem Windows and Start menu). The agent is portable, so this folder is all there is left:
+rem delete it to remove the agent completely. Needs no administrator rights.
 
 set "EXE=ForzaTuningAgent.exe"
-set "TARGET=%LOCALAPPDATA%\ForzaTuningAgent"
-set "SHORTCUT=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Forza Tuning Agent.lnk"
-set "MENU=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Forza Tuning Agent"
+set "HERE=%~dp0"
+if "%HERE:~-1%"=="\" set "HERE=%HERE:~0,-1%"
+set "PROGRAMS=%APPDATA%\Microsoft\Windows\Start Menu\Programs"
+set "MENU=%PROGRAMS%\Forza Tuning Agent"
+set "STARTUP=%PROGRAMS%\Startup\Forza Tuning Agent.lnk"
 
-rem A script cannot delete the folder it is running from: when started from the
-rem installed copy, continue from a copy in the temporary folder.
-if /I not "%~dp0"=="%TARGET%\" goto :run
-copy /Y "%~f0" "%TEMP%\ForzaTuningAgent-uninstall.bat" >nul
-if errorlevel 1 goto :run
-cd /d "%TEMP%"
-"%TEMP%\ForzaTuningAgent-uninstall.bat"
-
-:run
 echo Forza Tuning Agent - uninstall
 echo.
 
 taskkill /IM "%EXE%" /F >nul 2>&1
-if exist "%SHORTCUT%" del /F /Q "%SHORTCUT%"
+if exist "%STARTUP%" del /F /Q "%STARTUP%"
 if exist "%MENU%" rmdir /S /Q "%MENU%"
 
-set "TRIES=0"
-:remove_retry
-if not exist "%TARGET%" goto :removed
-rmdir /S /Q "%TARGET%" >nul 2>&1
-if not exist "%TARGET%" goto :removed
-set /a TRIES+=1
-if %TRIES% GEQ 10 goto :failed
-ping -n 2 127.0.0.1 >nul
-goto :remove_retry
-
-:removed
-echo The agent was removed.
+echo The agent was stopped and no longer starts with Windows.
+echo Its shortcuts were removed from the Start menu.
+echo.
+echo To remove it completely, delete this folder:
+echo   %HERE%
+echo.
 echo If you ran enable-loopback.bat, undo it from an administrator prompt with:
 echo   CheckNetIsolation.exe LoopbackExempt -d -n="microsoft.624F8B84B80_8wekyb3d8bbwe"
 if not defined FORZA_TUNING_NO_PAUSE pause
 exit /b 0
-
-:failed
-echo Could not delete %TARGET%
-echo Close any program using that folder and run this script again.
-if not defined FORZA_TUNING_NO_PAUSE pause
-exit /b 1

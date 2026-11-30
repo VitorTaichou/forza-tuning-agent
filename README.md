@@ -14,22 +14,28 @@ Unofficial project, not affiliated with Microsoft, Turn 10 Studios or Playground
 
 1. Download [`ForzaTuningAgent-win-x64.zip`](https://github.com/VitorTaichou/forza-tuning-agent/releases/latest/download/ForzaTuningAgent-win-x64.zip).
 2. Extract it: right-click the zip and choose **Extract All**.
-3. In the extracted folder, run `install.bat`.
-4. Turn Data Out on in the game (see below).
-5. On the **Telemetry** screen of https://forza-tuning.vercel.app, press **Connect to the agent**.
+3. Put the extracted folder where you want to keep the agent, for example in your Documents.
+4. In that folder, run `install.bat`.
+5. Turn Data Out on in the game (see below).
+6. On the **Telemetry** screen of https://forza-tuning.vercel.app, press **Connect to the agent**.
 
-`install.bat` downloads nothing and does not ask for administrator rights. It:
+The agent is portable: it runs from the folder you chose, and nothing is copied anywhere else. Its log (`agent.log`) and its optional configuration file live in that same folder.
 
-- copies the program to `%LOCALAPPDATA%\ForzaTuningAgent` (paste that into the address bar of File Explorer to open it);
-- makes it start with Windows, through a shortcut in your Startup folder;
+`install.bat` downloads nothing and does not ask for administrator rights. It only:
+
+- makes the agent of that folder start with Windows, through a shortcut in your Startup folder;
 - adds a **Forza Tuning Agent** folder to the Start menu, with shortcuts to update it, uninstall it and open its folder;
 - starts the agent.
 
-After that you can delete the zip and the extracted folder.
+Keep the folder. If you move it, run `install.bat` again from the new place: the shortcuts follow it. A folder inside the Windows temporary folder is refused.
+
+If you do not want it to start with Windows, skip `install.bat` and run `ForzaTuningAgent.exe` yourself whenever you want telemetry. It has no window; the site shows whether it is running.
 
 ### Update
 
-Search the Start menu for **Update Forza Tuning Agent**, or run `update.bat` from the installation folder. It downloads the zip of the latest release, checks its SHA-256 against the release's `SHA256SUMS` and installs it over the current version. The site tells you when a newer version exists; the agent never updates by itself.
+Search the Start menu for **Update Forza Tuning Agent**, or run `update.bat` in the agent's folder. It downloads the zip of the latest release, checks its SHA-256 against the release's `SHA256SUMS`, replaces the files of that folder and starts the agent again. The site tells you when a newer version exists; the agent never updates by itself.
+
+Coming from version 0.1.1, which was installed in `%LOCALAPPDATA%\ForzaTuningAgent`: its updater keeps working, and the agent stays in that folder. To have it somewhere else, download the zip and follow the steps above; the old folder can then be deleted.
 
 ### The SmartScreen warning
 
@@ -51,7 +57,7 @@ The Steam version does not need it.
 
 ### Uninstall
 
-Search the Start menu for **Uninstall Forza Tuning Agent**, or run `uninstall.bat`. It stops the agent, removes the shortcuts and deletes `%LOCALAPPDATA%\ForzaTuningAgent`.
+Search the Start menu for **Uninstall Forza Tuning Agent**, or run `uninstall.bat` in the agent's folder. It stops the agent and removes the shortcuts. Then delete the folder: that is all there is.
 
 ## Install on Linux (experimental)
 
@@ -61,7 +67,9 @@ cd ForzaTuningAgent-linux-x64
 ./install.sh
 ```
 
-The script installs the binary as `~/.local/bin/forza-tuning-agent` and registers a systemd user service, `forza-tuning-agent.service`. It downloads nothing and refuses to run as root. It also keeps `update.sh` and `uninstall.sh` in `~/.local/share/forza-tuning-agent/`, to update to the latest release or remove everything later.
+Put the extracted folder where you want to keep it first: the agent is portable and runs from there. `install.sh` downloads nothing and refuses to run as root; it only registers a systemd user service, `forza-tuning-agent.service`, that runs the binary of that folder. `./update.sh` downloads the latest release into the folder, and `./uninstall.sh` removes the service. If you move the folder, run `./install.sh` again.
+
+The Linux scripts are only syntax-checked in CI. They have not been run on a real desktop.
 
 ## Turn Data Out on in the game
 

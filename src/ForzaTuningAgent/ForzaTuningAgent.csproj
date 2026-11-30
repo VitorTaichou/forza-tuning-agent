@@ -3,7 +3,7 @@
   <PropertyGroup>
     <AssemblyName>ForzaTuningAgent</AssemblyName>
     <RootNamespace>ForzaTuningAgent</RootNamespace>
-    <Version>0.1.1</Version>
+    <Version>0.2.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <!-- The agent serves no files and never runs behind IIS. -->
     <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
