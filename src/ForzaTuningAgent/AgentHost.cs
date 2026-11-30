@@ -26,6 +26,8 @@ public static class AgentHost
         builder.Services.AddSingleton(new OriginValidator(options.AllowedOrigins));
         builder.Services.AddSingleton<Func<string?>>(_ => () => null);
         builder.Services.AddSingleton<WebSocketEndpoint>();
+        builder.Services.AddSingleton<UdpListener>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<UdpListener>());
         builder.Services.AddHostedService<ReceivingWatchdog>();
 
         var app = builder.Build();
