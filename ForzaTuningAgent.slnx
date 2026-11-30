@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ForzaTuningAgent/ForzaTuningAgent.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ForzaTuningAgent.Tests/ForzaTuningAgent.Tests.csproj" />
+  </Folder>
+</Solution>
