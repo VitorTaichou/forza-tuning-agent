@@ -73,7 +73,11 @@ The game sends data only while you are driving. While it is paused or in a menu 
 
 ## Browsers
 
-The site is served over HTTPS and connects to `ws://127.0.0.1:9998`. Chrome, Edge and Firefox allow this for the loopback address; Chrome may ask for permission to access devices on the local network. Safari may block it.
+The site is served over HTTPS and connects to `ws://127.0.0.1:9998`.
+
+- Chrome and Edge ask for permission the first time: "access devices on your local network". Press **Connect to the agent** on the Telemetry screen and choose **Allow**. That request is the page reaching the agent on your own computer. If you blocked it by mistake, click the icon at the left of the address bar, open the site settings and set **Local network access** to **Allow**.
+- In a browser with no such permission, the page connects by itself when it opens.
+- Only Chrome was tested. Firefox and Safari were not; Safari may block the connection.
 
 ## Configuration
 
@@ -97,6 +101,7 @@ An invalid file stops the agent at start with the reason in the log.
 
 | What the site shows | What to check |
 |---|---|
+| Not connected | Press **Connect to the agent** and allow the browser's request. See Browsers above. |
 | Agent not found | Is the agent running? On Windows, look for `ForzaTuningAgent.exe` in Task Manager and read `agent.log`. Only one copy can run at a time. |
 | Connected, waiting for data | Data Out is off, or its IP or port differ from `127.0.0.1` and `9999`. With the Microsoft Store version, run `enable-loopback.bat`. |
 | Receiving, but no car | The game is paused or in a menu. Drive. |
