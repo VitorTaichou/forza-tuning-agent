@@ -70,6 +70,36 @@ public class PacketParserTests
         Assert.All(packet.TireTemp.ToArray(), value => Assert.InRange(value, 100f, 140f));
     }
 
+    // Values read from the real packets: the velocity along the car is the speed, the wheels turn
+    // at speed / tire radius (about 0.31 m), and a car standing still has all of them at zero.
+    [Fact]
+    public void Decodes_the_motion_of_the_car()
+    {
+        var driving = Fixtures.Parse(Fixtures.Coasting);
+
+        Assert.Equal(driving.Speed, driving.Velocity.Z, 0.01);
+        Assert.Equal(1.495, driving.Acceleration.Z, 0.0005);
+        Assert.Equal(0.014, driving.AngularVelocity.Y, 0.0005);
+        Assert.All(driving.WheelRotationSpeed.ToArray(), value => Assert.InRange(value, 68.9f, 69.6f));
+        Assert.Equal(0.019, driving.SuspensionTravelMeters.RearRight, 0.0005);
+        Assert.Equal(-5.391, driving.Boost, 0.0005);
+
+        var launching = Fixtures.Parse(Fixtures.FullThrottle);
+
+        Assert.Equal(9.13, launching.Acceleration.Z, 0.005);
+        Assert.Equal(3.268, launching.Acceleration.X, 0.0005);
+        Assert.Equal(70.688, launching.WheelRotationSpeed.FrontRight, 0.0005);
+        Assert.Equal(-0.032, launching.SuspensionTravelMeters.FrontRight, 0.0005);
+        Assert.Equal(18.413, launching.Boost, 0.0005);
+
+        var standing = Fixtures.Parse(Fixtures.HandbrakeA);
+
+        Assert.All(standing.Velocity.ToArray(), value => Assert.Equal(0, value, 0.001));
+        Assert.All(standing.AngularVelocity.ToArray(), value => Assert.Equal(0, value, 0.001));
+        Assert.All(standing.WheelRotationSpeed.ToArray(), value => Assert.Equal(0, value, 0.01));
+        Assert.All(standing.SuspensionTravelMeters.ToArray(), value => Assert.Equal(0, value, 0.001));
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(232)]

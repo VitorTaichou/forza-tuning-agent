@@ -5,11 +5,11 @@ using ForzaTuningAgent.Telemetry;
 namespace ForzaTuningAgent.Protocol;
 
 /// <summary>
-/// WebSocket protocol, version 1. JSON text messages, only from the agent to the page.
+/// WebSocket protocol, version 2. JSON text messages, only from the agent to the page.
 /// </summary>
 public static class AgentProtocol
 {
-    public const int Version = 1;
+    public const int Version = 2;
 
     public static byte[] Encode(HelloMessage message) =>
         JsonSerializer.SerializeToUtf8Bytes(message, AgentJsonContext.Default.HelloMessage);
@@ -73,7 +73,41 @@ public sealed record TelemetryMessage
     /// <summary>-1 (full left) to 1 (full right).</summary>
     public required float Steer { get; init; }
 
-    public static TelemetryMessage From(in TelemetryPacket packet) => new()
+    /// <summary>X, Y, Z in the car's axes (right, up, forward), in m/s². Gravity is not included.</summary>
+    public required float[] Accel { get; init; }
+
+    /// <summary>X, Y, Z in the car's axes, in m/s.</summary>
+    public required float[] Velocity { get; init; }
+
+    /// <summary>Around X, Y, Z of the car, in rad/s. Y is the yaw rate.</summary>
+    public required float[] AngularVelocity { get; init; }
+
+    /// <summary>Rotation speed per wheel, in rad/s.</summary>
+    public required float[] WheelSpeed { get; init; }
+
+    /// <summary>Suspension travel per wheel in metres, from the position at rest.</summary>
+    public required float[] SuspensionM { get; init; }
+
+    /// <summary>
+    /// Highest normalized travel per wheel among the packets received since the previous message,
+    /// this one included: a compression that lasted one packet is not lost at 30 messages per second.
+    /// </summary>
+    public required float[] SuspensionPeak { get; init; }
+
+    /// <summary>0 to 1.</summary>
+    public required float Clutch { get; init; }
+
+    /// <summary>0 to 1.</summary>
+    public required float Handbrake { get; init; }
+    public required float IdleRpm { get; init; }
+
+    /// <summary>As sent by the game; the unit has not been confirmed.</summary>
+    public required float Boost { get; init; }
+
+    public static TelemetryMessage From(in TelemetryPacket packet) => From(packet, packet.NormalizedSuspensionTravel);
+
+    /// <param name="suspensionPeak">Highest normalized travel per wheel since the previous message.</param>
+    public static TelemetryMessage From(in TelemetryPacket packet, Wheels suspensionPeak) => new()
     {
         T = packet.TimestampMs,
         Rpm = Finite(packet.CurrentEngineRpm),
@@ -93,10 +127,22 @@ public sealed record TelemetryMessage
         Throttle = packet.Accel / (float)byte.MaxValue,
         Brake = packet.Brake / (float)byte.MaxValue,
         Steer = Math.Clamp(packet.Steer / (float)sbyte.MaxValue, -1f, 1f),
+        Accel = Finite(packet.Acceleration),
+        Velocity = Finite(packet.Velocity),
+        AngularVelocity = Finite(packet.AngularVelocity),
+        WheelSpeed = Finite(packet.WheelRotationSpeed),
+        SuspensionM = Finite(packet.SuspensionTravelMeters),
+        SuspensionPeak = Finite(suspensionPeak),
+        Clutch = packet.Clutch / (float)byte.MaxValue,
+        Handbrake = packet.HandBrake / (float)byte.MaxValue,
+        IdleRpm = Finite(packet.EngineIdleRpm),
+        Boost = Finite(packet.Boost),
     };
 
     // JSON has no NaN or Infinity; a corrupt value must not break the stream.
     private static float Finite(float value) => float.IsFinite(value) ? value : 0f;
+
+    private static float[] Finite(Axes axes) => [Finite(axes.X), Finite(axes.Y), Finite(axes.Z)];
 
     private static float[] Finite(Wheels wheels) =>
         [Finite(wheels.FrontLeft), Finite(wheels.FrontRight), Finite(wheels.RearLeft), Finite(wheels.RearRight)];

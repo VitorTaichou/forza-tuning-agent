@@ -8,7 +8,8 @@ public sealed record Subscription(Guid Id, ChannelReader<byte[]> Messages);
 
 /// <summary>
 /// Receives the packets decoded from UDP and fans them out to the connected pages.
-/// The game sends about 60 packets per second; the pages get at most 30.
+/// The game sends about 60 packets per second; the pages get at most 30. The packets in between
+/// are dropped, except for the suspension travel, whose highest value per wheel goes in the next message.
 /// </summary>
 public sealed class TelemetryHub(TimeProvider time)
 {
@@ -30,6 +31,8 @@ public sealed class TelemetryHub(TimeProvider time)
     private long _lastPacketAt;
     private long _lastSentAt;
     private bool _everSent;
+    private Wheels _suspensionPeak;
+    private bool _hasSuspensionPeak;
 
     public bool Receiving
     {
@@ -86,8 +89,13 @@ public sealed class TelemetryHub(TimeProvider time)
             // Outside a driving session the game sends no usable values.
             if (!packet.IsRaceOn)
             {
+                _hasSuspensionPeak = false;
                 return;
             }
+            _suspensionPeak = _hasSuspensionPeak
+                ? Highest(_suspensionPeak, packet.NormalizedSuspensionTravel)
+                : packet.NormalizedSuspensionTravel;
+            _hasSuspensionPeak = true;
             if (_everSent && time.GetElapsedTime(_lastSentAt, now) < MinSendInterval)
             {
                 return;
@@ -96,8 +104,9 @@ public sealed class TelemetryHub(TimeProvider time)
             _everSent = true;
             if (_clients.Count > 0)
             {
-                Broadcast(AgentProtocol.Encode(TelemetryMessage.From(packet)));
+                Broadcast(AgentProtocol.Encode(TelemetryMessage.From(packet, _suspensionPeak)));
             }
+            _hasSuspensionPeak = false;
         }
     }
 
@@ -113,6 +122,13 @@ public sealed class TelemetryHub(TimeProvider time)
             }
         }
     }
+
+    // A NaN in either value gives NaN, which the message then turns into 0 like any other field.
+    private static Wheels Highest(Wheels a, Wheels b) => new(
+        MathF.Max(a.FrontLeft, b.FrontLeft),
+        MathF.Max(a.FrontRight, b.FrontRight),
+        MathF.Max(a.RearLeft, b.RearLeft),
+        MathF.Max(a.RearRight, b.RearRight));
 
     private void Broadcast(byte[] message)
     {

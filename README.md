@@ -156,25 +156,32 @@ pwsh tests/tools/replay-fixture.ps1 -Fixture braking.bin
 
 Press Ctrl+C to stop the capture, and set Data Out back to port 9999 afterwards. A file with several packets is replayed once, at the pace it was recorded.
 
-### WebSocket protocol (version 1)
+### WebSocket protocol (version 2)
 
 JSON text messages, only from the agent to the page.
 
 ```json
-{ "type": "hello", "agentVersion": "0.1.0", "protocol": 1, "latestVersion": null }
+{ "type": "hello", "agentVersion": "0.3.0", "protocol": 2, "latestVersion": null }
 { "type": "status", "receiving": true }
 { "type": "telemetry", "t": 0, "rpm": 0, "maxRpm": 0, "speedKmh": 0, "gear": 0,
   "powerKw": 0, "torqueNm": 0, "carOrdinal": 0, "carClass": 0, "pi": 0, "drivetrain": 1,
   "suspension": [0,0,0,0], "slipRatio": [0,0,0,0], "slipAngle": [0,0,0,0],
-  "tireTemp": [0,0,0,0], "throttle": 0, "brake": 0, "steer": 0 }
+  "tireTemp": [0,0,0,0], "throttle": 0, "brake": 0, "steer": 0,
+  "accel": [0,0,0], "velocity": [0,0,0], "angularVelocity": [0,0,0],
+  "wheelSpeed": [0,0,0,0], "suspensionM": [0,0,0,0], "suspensionPeak": [0,0,0,0],
+  "clutch": 0, "handbrake": 0, "idleRpm": 0, "boost": 0 }
 ```
 
 - `hello` and `status` are sent when the page connects; `status` again whenever it changes. `receiving` is true while a valid packet arrived in the last second.
 - `telemetry` is sent only for packets of a driving session.
-- Arrays are front left, front right, rear left, rear right.
-- `suspension` is the normalized travel, 0 to 1. `throttle` and `brake` are 0 to 1, `steer` is -1 to 1. `gear` 0 is reverse.
+- Arrays of four are front left, front right, rear left, rear right. Arrays of three are the car's X (right), Y (up) and Z (forward) axes.
+- `suspension` is the normalized travel, 0 to 1. `throttle`, `brake`, `clutch` and `handbrake` are 0 to 1, `steer` is -1 to 1. `gear` 0 is reverse.
 - `carClass`: 0 = D, 1 = C, 2 = B, 3 = A, 4 = S1, 5 = S2, 6 = X. `drivetrain`: 0 = FWD, 1 = RWD, 2 = AWD.
-- `tireTemp` is passed on as the game sends it; its unit has not been confirmed.
+- `tireTemp` and `boost` are passed on as the game sends them; their units have not been confirmed.
+- `accel` is in m/s² and does not include gravity, `velocity` is in m/s, `angularVelocity` in rad/s (Y is the yaw rate), `wheelSpeed` in rad/s, `suspensionM` in metres from the position at rest.
+- `suspensionPeak` is the highest `suspension` of each wheel among the packets received since the previous message. The game sends about 60 packets per second and the page gets 30, so a wheel that hits the bump stop for one packet still shows up.
+
+Version 1 (agents up to 0.2.0) had the `telemetry` fields up to `steer`. The site still accepts it, without the features that need the newer fields.
 
 ### Releasing
 

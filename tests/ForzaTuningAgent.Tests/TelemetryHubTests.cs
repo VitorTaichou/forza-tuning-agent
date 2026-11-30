@@ -100,6 +100,42 @@ public class TelemetryHubTests
         Assert.InRange(Drain(page).Count(kind => kind == "telemetry"), 25, 34);
     }
 
+    private static (double Now, double Peak) FrontLeftSuspension(Subscription page)
+    {
+        Assert.True(page.Messages.TryRead(out var message));
+        var json = JsonDocument.Parse(message).RootElement;
+        return (json.GetProperty("suspension")[0].GetDouble(), json.GetProperty("suspensionPeak")[0].GetDouble());
+    }
+
+    [Fact]
+    public void The_suspension_peak_of_a_dropped_packet_goes_in_the_next_message()
+    {
+        var rest = _driving.NormalizedSuspensionTravel;
+        var page = Subscribe();
+        _hub.OnPacket(_driving);
+        Drain(page);
+
+        // Dropped by the 30 Hz limit: the wheel hits the bump stop for this one packet.
+        _clock.Advance(1000.0 / 60);
+        _hub.OnPacket(_driving with { NormalizedSuspensionTravel = rest with { FrontLeft = 0.99f } });
+        Assert.Empty(Drain(page));
+
+        _clock.Advance(1000.0 / 60);
+        _hub.OnPacket(_driving);
+        var (now, peak) = FrontLeftSuspension(page);
+        Assert.Equal(rest.FrontLeft, now, 0.0001);
+        Assert.Equal(0.99, peak, 0.0001);
+
+        // The peak starts again after each message.
+        _clock.Advance(1000.0 / 60);
+        _hub.OnPacket(_driving);
+        _clock.Advance(1000.0 / 60);
+        _hub.OnPacket(_driving);
+        (now, peak) = FrontLeftSuspension(page);
+        Assert.Equal(rest.FrontLeft, now, 0.0001);
+        Assert.Equal(rest.FrontLeft, peak, 0.0001);
+    }
+
     [Fact]
     public void Packets_outside_a_driving_session_count_as_receiving_but_are_not_forwarded()
     {

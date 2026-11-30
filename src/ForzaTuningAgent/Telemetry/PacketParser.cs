@@ -15,9 +15,14 @@ public static class PacketParser
     private const int EngineMaxRpm = 8;
     private const int EngineIdleRpm = 12;
     private const int CurrentEngineRpm = 16;
+    private const int Acceleration = 20;
+    private const int Velocity = 32;
+    private const int AngularVelocity = 44;
     private const int NormalizedSuspensionTravel = 68;
     private const int TireSlipRatio = 84;
+    private const int WheelRotationSpeed = 100;
     private const int TireSlipAngle = 164;
+    private const int SuspensionTravelMeters = 196;
     private const int CarOrdinal = 212;
     private const int CarClass = 216;
     private const int PerformanceIndex = 220;
@@ -27,6 +32,7 @@ public static class PacketParser
     private const int Power = 260;
     private const int Torque = 264;
     private const int TireTemp = 268;
+    private const int Boost = 284;
     private const int Accel = 315;
     private const int Brake = 316;
     private const int Clutch = 317;
@@ -50,9 +56,14 @@ public static class PacketParser
             EngineMaxRpm = F32(data, EngineMaxRpm),
             EngineIdleRpm = F32(data, EngineIdleRpm),
             CurrentEngineRpm = F32(data, CurrentEngineRpm),
+            Acceleration = ThreeAxes(data, Acceleration),
+            Velocity = ThreeAxes(data, Velocity),
+            AngularVelocity = ThreeAxes(data, AngularVelocity),
             NormalizedSuspensionTravel = FourWheels(data, NormalizedSuspensionTravel),
             TireSlipRatio = FourWheels(data, TireSlipRatio),
+            WheelRotationSpeed = FourWheels(data, WheelRotationSpeed),
             TireSlipAngle = FourWheels(data, TireSlipAngle),
+            SuspensionTravelMeters = FourWheels(data, SuspensionTravelMeters),
             CarOrdinal = S32(data, CarOrdinal),
             CarClass = S32(data, CarClass),
             PerformanceIndex = S32(data, PerformanceIndex),
@@ -62,6 +73,7 @@ public static class PacketParser
             Power = F32(data, Power),
             Torque = F32(data, Torque),
             TireTemp = FourWheels(data, TireTemp),
+            Boost = F32(data, Boost),
             Accel = data[Accel],
             Brake = data[Brake],
             Clutch = data[Clutch],
@@ -77,6 +89,9 @@ public static class PacketParser
 
     private static float F32(ReadOnlySpan<byte> data, int offset) =>
         BinaryPrimitives.ReadSingleLittleEndian(data[offset..]);
+
+    private static Axes ThreeAxes(ReadOnlySpan<byte> data, int offset) =>
+        new(F32(data, offset), F32(data, offset + 4), F32(data, offset + 8));
 
     private static Wheels FourWheels(ReadOnlySpan<byte> data, int offset) =>
         new(F32(data, offset), F32(data, offset + 4), F32(data, offset + 8), F32(data, offset + 12));
