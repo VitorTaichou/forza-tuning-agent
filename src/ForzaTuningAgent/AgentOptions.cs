@@ -24,7 +24,10 @@ public sealed record AgentOptions
     /// <summary>UDP port for the game's Data Out. 0 picks a free port (tests only).</summary>
     public int UdpPort { get; init; } = DefaultUdpPort;
 
-    /// <summary>WebSocket port. The site only connects to the default. 0 picks a free port (tests only).</summary>
+    /// <summary>
+    /// WebSocket port. The site only connects to the default; another port is for development,
+    /// to run a second agent next to an installed one. 0 picks a free port (tests only).
+    /// </summary>
     public int WebSocketPort { get; init; } = DefaultWebSocketPort;
 
     /// <summary>Exact origins allowed to open the WebSocket.</summary>
@@ -69,28 +72,30 @@ public sealed record AgentOptions
         {
             options = property.Name switch
             {
-                "udpPort" => options with { UdpPort = ReadUdpPort(property.Value) },
+                "udpPort" => options with { UdpPort = ReadPort(property) },
+                "webSocketPort" => options with { WebSocketPort = ReadPort(property) },
                 "allowedOrigins" => options with { AllowedOrigins = ReadOrigins(property.Value) },
                 "checkForUpdates" => options with { CheckForUpdates = ReadBoolean(property) },
                 _ => throw new AgentConfigException($"{ConfigFileName}: unknown setting \"{property.Name}\"."),
             };
         }
+        if (options.UdpPort == options.WebSocketPort)
+        {
+            throw new AgentConfigException($"udpPort must not be {options.WebSocketPort}: it is the WebSocket port.");
+        }
         return options;
     }
 
-    private static int ReadUdpPort(JsonElement value)
+    private static int ReadPort(JsonProperty property)
     {
-        if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out var port) || port is < 1 or > 65535)
+        var name = property.Name;
+        if (property.Value.ValueKind != JsonValueKind.Number || !property.Value.TryGetInt32(out var port) || port is < 1 or > 65535)
         {
-            throw new AgentConfigException("udpPort must be a port number between 1 and 65535.");
+            throw new AgentConfigException($"{name} must be a port number between 1 and 65535.");
         }
         if (port is >= ReservedPortsFrom and <= ReservedPortsTo)
         {
-            throw new AgentConfigException($"udpPort must not be between {ReservedPortsFrom} and {ReservedPortsTo}: the game uses those ports.");
-        }
-        if (port == DefaultWebSocketPort)
-        {
-            throw new AgentConfigException($"udpPort must not be {DefaultWebSocketPort}: it is the WebSocket port.");
+            throw new AgentConfigException($"{name} must not be between {ReservedPortsFrom} and {ReservedPortsTo}: the game uses those ports.");
         }
         return port;
     }

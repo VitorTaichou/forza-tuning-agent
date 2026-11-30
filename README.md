@@ -115,7 +115,7 @@ Optional. Create `forza-tuning-agent.json` next to the executable:
 
 - `udpPort`: the port for Data Out. Ports between 5200 and 5300 are refused, because the game uses them.
 - `allowedOrigins`: the sites allowed to connect. Exact origins only: no wildcards and no paths.
-- The WebSocket port is fixed at 9998, because that is the only one the site connects to.
+- `webSocketPort` (optional, not shown above): leave it at 9998, the only port the site connects to. It exists for development, to run a second agent next to an installed one.
 
 An invalid file stops the agent at start with the reason in the log.
 

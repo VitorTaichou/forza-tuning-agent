@@ -43,6 +43,15 @@ public class AgentOptionsTests
         Assert.False(options.CheckForUpdates);
     }
 
+    [Fact]
+    public void The_WebSocket_port_can_be_changed_for_development()
+    {
+        var options = AgentOptions.Load([], DirectoryWith("""{ "udpPort": 9997, "webSocketPort": 9996 }"""));
+
+        Assert.Equal(9997, options.UdpPort);
+        Assert.Equal(9996, options.WebSocketPort);
+    }
+
     [Theory]
     [InlineData("not json")]
     [InlineData("[]")]
@@ -61,6 +70,13 @@ public class AgentOptionsTests
     [InlineData("""{ "udpPort": 5250 }""")]
     [InlineData("""{ "udpPort": 5300 }""")]
     [InlineData("""{ "udpPort": 9998 }""")]
+    [InlineData("""{ "webSocketPort": 0 }""")]
+    [InlineData("""{ "webSocketPort": 70000 }""")]
+    [InlineData("""{ "webSocketPort": "9998" }""")]
+    [InlineData("""{ "webSocketPort": 5250 }""")]
+    [InlineData("""{ "webSocketPort": 9999 }""")]
+    [InlineData("""{ "webSocketPort": 9997, "udpPort": 9997 }""")]
+    [InlineData("""{ "udpPort": 9997, "webSocketPort": 9997 }""")]
     [InlineData("""{ "checkForUpdates": "no" }""")]
     [InlineData("""{ "bindAddress": "0.0.0.0" }""")]
     public void Rejects_an_invalid_config_file(string config)
