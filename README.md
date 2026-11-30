@@ -147,6 +147,15 @@ dotnet publish src/ForzaTuningAgent -c Release -r linux-x64 -o publish/linux-x64
 pwsh tests/tools/replay-fixture.ps1 -Seconds 30
 ```
 
+To record new packets while driving, set Data Out in the game to port 9997 and run the capture script. It writes the packets to a file, one after the other, and passes each one on to port 9999, so an agent that is running keeps working:
+
+```
+pwsh tests/tools/capture-udp.ps1 -Out braking.bin
+pwsh tests/tools/replay-fixture.ps1 -Fixture braking.bin
+```
+
+Press Ctrl+C to stop the capture, and set Data Out back to port 9999 afterwards. A file with several packets is replayed once, at the pace it was recorded.
+
 ### WebSocket protocol (version 1)
 
 JSON text messages, only from the agent to the page.
