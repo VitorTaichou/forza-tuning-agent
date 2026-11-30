@@ -93,6 +93,25 @@ public class UdpToWebSocketTests
     }
 
     [Fact]
+    public async Task The_paused_game_counts_as_receiving_but_sends_no_telemetry()
+    {
+        await using var agent = await RunningAgent.StartAsync();
+        using var socket = await agent.ConnectAsync();
+        await RunningAgent.ReceiveAsync(socket, "status");
+
+        // The real game keeps sending while paused, with IsRaceOn 0 and no car data.
+        await SendAsync(agent, Fixtures.Read(Fixtures.Paused));
+        Assert.True((await RunningAgent.ReceiveAsync(socket)).GetProperty("receiving").GetBoolean());
+        await SendAsync(agent, Fixtures.Read(Fixtures.Paused));
+        await SendAsync(agent, Fixtures.Read(Fixtures.Coasting));
+
+        // The next message is the driving packet: nothing was forwarded for the paused ones.
+        var next = await RunningAgent.ReceiveAsync(socket);
+        Assert.Equal("telemetry", next.GetProperty("type").GetString());
+        Assert.Equal(889, next.GetProperty("pi").GetInt32());
+    }
+
+    [Fact]
     public async Task Listens_only_on_the_loopback_address()
     {
         await using var agent = await RunningAgent.StartAsync();

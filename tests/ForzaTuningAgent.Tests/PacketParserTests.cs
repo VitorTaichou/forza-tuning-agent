@@ -46,6 +46,18 @@ public class PacketParserTests
     }
 
     [Fact]
+    public void Decodes_the_packet_sent_while_the_game_is_paused()
+    {
+        var packet = Fixtures.Parse(Fixtures.Paused);
+
+        Assert.False(packet.IsRaceOn);
+        Assert.NotEqual(0u, packet.TimestampMs);
+        Assert.Equal(0, packet.CarOrdinal);
+        Assert.Equal(0, packet.PerformanceIndex);
+        Assert.Equal(0f, packet.EngineMaxRpm);
+    }
+
+    [Fact]
     public void Decodes_per_wheel_values_as_finite_numbers()
     {
         var packet = Fixtures.Parse(Fixtures.FullThrottle);

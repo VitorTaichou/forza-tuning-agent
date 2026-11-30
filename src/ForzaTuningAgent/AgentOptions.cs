@@ -6,13 +6,13 @@ public sealed class AgentConfigException(string message) : Exception(message);
 
 /// <summary>
 /// Agent configuration. The built-in defaults are the production ones; an optional
-/// <c>appsettings.json</c> next to the executable and the <c>--dev</c> flag change them.
+/// <c>forza-tuning-agent.json</c> next to the executable and the <c>--dev</c> flag change them.
 /// </summary>
 public sealed record AgentOptions
 {
     public const string ProductionOrigin = "https://forza-tuning.vercel.app";
     public const string DevelopmentOrigin = "http://localhost:5173";
-    public const string ConfigFileName = "appsettings.json";
+    public const string ConfigFileName = "forza-tuning-agent.json";
     public const string DevFlag = "--dev";
     public const int DefaultUdpPort = 9999;
     public const int DefaultWebSocketPort = 9998;

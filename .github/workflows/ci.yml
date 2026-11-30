@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test -c Release
+
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish both binaries
+        run: |
+          for rid in win-x64 linux-x64; do
+            dotnet publish src/ForzaTuningAgent -c Release -r "$rid" -o "publish/$rid"
+          done
+      - name: Each publish is a single file
+        run: |
+          test "$(ls publish/win-x64)" = "ForzaTuningAgent.exe"
+          test "$(ls publish/linux-x64)" = "ForzaTuningAgent"
+      - name: The Linux binary starts
+        run: |
+          chmod +x publish/linux-x64/ForzaTuningAgent
+          publish/linux-x64/ForzaTuningAgent --version
