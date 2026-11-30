@@ -1,60 +1,24 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 
-rem Installs the Forza Tuning Agent for the current user.
-rem It never asks for administrator rights and writes only to:
-rem   %LOCALAPPDATA%\ForzaTuningAgent                      the program
+rem Installs the Forza Tuning Agent for the current user, from the files extracted
+rem from the release zip. It downloads nothing and never asks for administrator rights.
+rem It writes only to:
+rem   %LOCALAPPDATA%\ForzaTuningAgent                      the program, update.bat, uninstall.bat
 rem   Start Menu\Programs\Startup\Forza Tuning Agent.lnk   start with Windows
-rem
-rem If ForzaTuningAgent-win-x64.exe is next to this script, that file is installed.
-rem Otherwise the latest release is downloaded from GitHub and its SHA-256 is checked.
+rem   Start Menu\Programs\Forza Tuning Agent\              shortcuts to update and uninstall
 
-set "REPO=VitorTaichou/forza-tuning-agent"
-set "ASSET=ForzaTuningAgent-win-x64.exe"
 set "EXE=ForzaTuningAgent.exe"
 set "TARGET=%LOCALAPPDATA%\ForzaTuningAgent"
-set "SHORTCUT=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Forza Tuning Agent.lnk"
+set "PROGRAMS=%APPDATA%\Microsoft\Windows\Start Menu\Programs"
+set "MENU=%PROGRAMS%\Forza Tuning Agent"
 set "SOURCE=%~dp0"
-set "BASE=https://github.com/%REPO%/releases/latest/download"
-set "WORK=%TEMP%\ForzaTuningAgent-install-%RANDOM%%RANDOM%"
 
 echo Forza Tuning Agent - install
 echo.
 
-mkdir "%WORK%"
-if errorlevel 1 goto :failed
+if not exist "%SOURCE%%EXE%" goto :not_extracted
 
-if not exist "%SOURCE%%ASSET%" goto :download
-
-echo Using the %ASSET% found next to this script.
-copy /Y "%SOURCE%%ASSET%" "%WORK%\%ASSET%" >nul
-if errorlevel 1 goto :failed
-if exist "%SOURCE%SHA256SUMS" copy /Y "%SOURCE%SHA256SUMS" "%WORK%\SHA256SUMS" >nul
-if exist "%WORK%\SHA256SUMS" goto :verify
-echo No SHA256SUMS next to the script: the checksum was not verified.
-goto :install
-
-:download
-echo Downloading the latest release from github.com/%REPO% ...
-curl.exe --fail --silent --show-error --location --proto "=https" --tlsv1.2 -o "%WORK%\%ASSET%" "%BASE%/%ASSET%"
-if errorlevel 1 goto :download_failed
-curl.exe --fail --silent --show-error --location --proto "=https" --tlsv1.2 -o "%WORK%\SHA256SUMS" "%BASE%/SHA256SUMS"
-if errorlevel 1 goto :download_failed
-
-:verify
-set "HASH="
-for /f "skip=1 delims=" %%H in ('certutil -hashfile "%WORK%\%ASSET%" SHA256') do if not defined HASH set "HASH=%%H"
-if not defined HASH goto :checksum_failed
-set "HASH=%HASH: =%"
-rem Each line of SHA256SUMS is "<hash>  <file name>", or "<hash> *<file name>".
-findstr /I /B /C:"%HASH%  %ASSET%" "%WORK%\SHA256SUMS" >nul
-if not errorlevel 1 goto :verified
-findstr /I /B /C:"%HASH% *%ASSET%" "%WORK%\SHA256SUMS" >nul
-if errorlevel 1 goto :checksum_failed
-:verified
-echo Checksum verified.
-
-:install
 rem Stop a copy that is already running, so that its file can be replaced.
 taskkill /IM "%EXE%" /F >nul 2>&1
 if not exist "%TARGET%" mkdir "%TARGET%"
@@ -62,7 +26,7 @@ if errorlevel 1 goto :failed
 
 set "TRIES=0"
 :copy_retry
-copy /Y "%WORK%\%ASSET%" "%TARGET%\%EXE%" >nul 2>&1
+copy /Y "%SOURCE%%EXE%" "%TARGET%\%EXE%" >nul 2>&1
 if not errorlevel 1 goto :copied
 set /a TRIES+=1
 if %TRIES% GEQ 10 goto :failed
@@ -70,44 +34,67 @@ ping -n 2 127.0.0.1 >nul
 goto :copy_retry
 
 :copied
-set "FTA_SHORTCUT=%SHORTCUT%"
-set "FTA_EXE=%TARGET%\%EXE%"
+rem Kept with the program, so that it can be updated or removed without the zip.
+if exist "%SOURCE%update.bat" copy /Y "%SOURCE%update.bat" "%TARGET%\update.bat" >nul 2>&1
+if exist "%SOURCE%uninstall.bat" copy /Y "%SOURCE%uninstall.bat" "%TARGET%\uninstall.bat" >nul 2>&1
+
+if not exist "%MENU%" mkdir "%MENU%"
 set "FTA_DIR=%TARGET%"
-powershell.exe -NoProfile -Command "$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:FTA_SHORTCUT); $s.TargetPath = $env:FTA_EXE; $s.WorkingDirectory = $env:FTA_DIR; $s.Description = 'Forza Tuning Agent'; $s.Save()"
+
+set "FTA_SHORTCUT=%PROGRAMS%\Startup\Forza Tuning Agent.lnk"
+set "FTA_TARGET=%TARGET%\%EXE%"
+set "FTA_TEXT=Forza Tuning Agent"
+call :shortcut
 if errorlevel 1 goto :failed
+
+set "FTA_SHORTCUT=%MENU%\Update Forza Tuning Agent.lnk"
+set "FTA_TARGET=%TARGET%\update.bat"
+set "FTA_TEXT=Download and install the latest Forza Tuning Agent"
+if exist "%FTA_TARGET%" call :shortcut
+
+set "FTA_SHORTCUT=%MENU%\Uninstall Forza Tuning Agent.lnk"
+set "FTA_TARGET=%TARGET%\uninstall.bat"
+set "FTA_TEXT=Remove the Forza Tuning Agent"
+if exist "%FTA_TARGET%" call :shortcut
+
+set "FTA_SHORTCUT=%MENU%\Forza Tuning Agent folder.lnk"
+set "FTA_TARGET=%TARGET%"
+set "FTA_TEXT=Where the Forza Tuning Agent is installed"
+call :shortcut
 
 start "" "%TARGET%\%EXE%"
 
-rmdir /S /Q "%WORK%" >nul 2>&1
+echo Done. The agent is installed and running.
 echo.
-echo Installed in %TARGET%
-echo The agent is running and will start with Windows. It has no window.
+echo   Where:    %TARGET%
+echo   Window:   none. It runs in the background and starts with Windows.
+echo   State:    shown on the Telemetry screen of https://forza-tuning.vercel.app
+echo   Later:    search the Start menu for "Forza Tuning Agent" to update it,
+echo             remove it or open its folder.
 echo.
-echo Next: in the game, turn Data Out on with IP 127.0.0.1 and port 9999,
-echo then open https://forza-tuning.vercel.app and go to Telemetry.
-goto :done
+echo You can delete the folder you extracted.
+echo.
+echo Next: in the game, turn Data Out on with IP 127.0.0.1 and port 9999.
+if defined FORZA_TUNING_NO_PAUSE exit /b 0
+echo The Telemetry screen of the site opens when you press a key.
+pause
+start "" "https://forza-tuning.vercel.app/#/telemetry"
+exit /b 0
 
-:download_failed
-echo.
-echo Could not download the release. Check your internet connection, or download
-echo %ASSET% from https://github.com/%REPO%/releases/latest
-echo into the same folder as this script and run it again.
-goto :cleanup_failed
+:shortcut
+powershell.exe -NoProfile -Command "$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:FTA_SHORTCUT); $s.TargetPath = $env:FTA_TARGET; $s.WorkingDirectory = $env:FTA_DIR; $s.Description = $env:FTA_TEXT; $s.Save()"
+exit /b %ERRORLEVEL%
 
-:checksum_failed
+:not_extracted
+echo %EXE% was not found next to this script.
 echo.
-echo The downloaded file does not match its published SHA-256. Nothing was installed.
-goto :cleanup_failed
-
-:failed
-echo.
-echo The installation failed. Nothing else was changed.
-
-:cleanup_failed
-if exist "%WORK%" rmdir /S /Q "%WORK%" >nul 2>&1
+echo Extract the whole zip first: right-click the zip, choose "Extract All",
+echo then run install.bat from the extracted folder.
 if not defined FORZA_TUNING_NO_PAUSE pause
 exit /b 1
 
-:done
+:failed
+echo.
+echo The installation failed.
 if not defined FORZA_TUNING_NO_PAUSE pause
-exit /b 0
+exit /b 1

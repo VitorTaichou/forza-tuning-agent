@@ -12,18 +12,31 @@ Unofficial project, not affiliated with Microsoft, Turn 10 Studios or Playground
 
 ## Install on Windows
 
-1. Download `install.bat` from the [latest release](https://github.com/VitorTaichou/forza-tuning-agent/releases/latest) and run it.
-2. Turn Data Out on in the game (see below).
-3. Open https://forza-tuning.vercel.app and go to **Telemetry**.
+1. Download [`ForzaTuningAgent-win-x64.zip`](https://github.com/VitorTaichou/forza-tuning-agent/releases/latest/download/ForzaTuningAgent-win-x64.zip).
+2. Extract it: right-click the zip and choose **Extract All**.
+3. In the extracted folder, run `install.bat`.
+4. Turn Data Out on in the game (see below).
+5. On the **Telemetry** screen of https://forza-tuning.vercel.app, press **Connect to the agent**.
 
-The script downloads `ForzaTuningAgent-win-x64.exe` from the same release, checks its SHA-256 against `SHA256SUMS`, copies it to `%LOCALAPPDATA%\ForzaTuningAgent`, adds a shortcut to your Startup folder and starts the agent. It does not ask for administrator rights. To install without the script touching the network, download the `.exe` yourself into the same folder as `install.bat` before running it.
+`install.bat` downloads nothing and does not ask for administrator rights. It:
+
+- copies the program to `%LOCALAPPDATA%\ForzaTuningAgent` (paste that into the address bar of File Explorer to open it);
+- makes it start with Windows, through a shortcut in your Startup folder;
+- adds a **Forza Tuning Agent** folder to the Start menu, with shortcuts to update it, uninstall it and open its folder;
+- starts the agent.
+
+After that you can delete the zip and the extracted folder.
+
+### Update
+
+Search the Start menu for **Update Forza Tuning Agent**, or run `update.bat` from the installation folder. It downloads the zip of the latest release, checks its SHA-256 against the release's `SHA256SUMS` and installs it over the current version. The site tells you when a newer version exists; the agent never updates by itself.
 
 ### The SmartScreen warning
 
-The files are not code-signed, so Windows may show a blue "Windows protected your PC" window when you run `install.bat`. Choose **More info** and then **Run anyway**. If you would rather check first, compare the files with `SHA256SUMS` from the release:
+The files are not code-signed, so Windows may show a blue "Windows protected your PC" window when you run `install.bat`. Choose **More info** and then **Run anyway**. If you would rather check first, compare the zip with `SHA256SUMS` from the release:
 
 ```
-certutil -hashfile ForzaTuningAgent-win-x64.exe SHA256
+certutil -hashfile ForzaTuningAgent-win-x64.zip SHA256
 ```
 
 ### Microsoft Store or Xbox app version of the game
@@ -38,16 +51,17 @@ The Steam version does not need it.
 
 ### Uninstall
 
-Run `uninstall.bat`. It stops the agent, removes the startup shortcut and deletes `%LOCALAPPDATA%\ForzaTuningAgent`.
+Search the Start menu for **Uninstall Forza Tuning Agent**, or run `uninstall.bat`. It stops the agent, removes the shortcuts and deletes `%LOCALAPPDATA%\ForzaTuningAgent`.
 
 ## Install on Linux (experimental)
 
 ```
-chmod +x install.sh
+tar -xzf ForzaTuningAgent-linux-x64.tar.gz
+cd ForzaTuningAgent-linux-x64
 ./install.sh
 ```
 
-The script installs the binary as `~/.local/bin/forza-tuning-agent` and registers a systemd user service, `forza-tuning-agent.service`. It refuses to run as root. To remove everything, run `uninstall.sh`.
+The script installs the binary as `~/.local/bin/forza-tuning-agent` and registers a systemd user service, `forza-tuning-agent.service`. It downloads nothing and refuses to run as root. It also keeps `update.sh` and `uninstall.sh` in `~/.local/share/forza-tuning-agent/`, to update to the latest release or remove everything later.
 
 ## Turn Data Out on in the game
 
@@ -147,7 +161,7 @@ JSON text messages, only from the agent to the page.
 
 ### Releasing
 
-Pushing a tag such as `v0.1.0` runs `.github/workflows/release.yml`, which tests, publishes both binaries and creates the GitHub release with the binaries, the scripts and `SHA256SUMS`. The workflows use no secrets, only the automatic `GITHUB_TOKEN`.
+Pushing a tag such as `v0.1.0` runs `.github/workflows/release.yml`, which tests, publishes both binaries and creates the GitHub release with three files: `ForzaTuningAgent-win-x64.zip`, `ForzaTuningAgent-linux-x64.tar.gz` and `SHA256SUMS`. `build/package.sh` assembles them, and CI runs it on every push. The archive names are part of the contract with `update.bat` and `update.sh` of the versions already installed: do not rename them. The workflows use no secrets, only the automatic `GITHUB_TOKEN`.
 
 ## License
 

@@ -3,6 +3,7 @@
 set -euo pipefail
 
 bin="${HOME}/.local/bin/forza-tuning-agent"
+share_dir="${XDG_DATA_HOME:-${HOME}/.local/share}/forza-tuning-agent"
 unit_dir="${XDG_CONFIG_HOME:-${HOME}/.config}/systemd/user"
 unit="forza-tuning-agent.service"
 
@@ -18,4 +19,5 @@ else
 fi
 
 rm -f "${bin}" "${HOME}/.local/bin/forza-tuning-agent.json"
+rm -rf "${share_dir}"
 echo "The agent was removed."

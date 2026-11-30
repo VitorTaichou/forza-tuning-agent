@@ -45,3 +45,15 @@ jobs:
       - name: The shell scripts parse
         run: |
           for script in scripts/*.sh; do bash -n "$script"; done
+      - name: The release archives assemble
+        run: |
+          bash build/package.sh publish dist
+          test "$(ls dist | sort | tr '\n' ' ')" = "ForzaTuningAgent-linux-x64.tar.gz ForzaTuningAgent-win-x64.zip SHA256SUMS "
+          (cd dist && sha256sum --check --strict SHA256SUMS)
+          unzip -q dist/ForzaTuningAgent-win-x64.zip -d check-win
+          test "$(ls check-win/ForzaTuningAgent-win-x64 | sort | tr '\n' ' ')" = "ForzaTuningAgent.exe README.txt enable-loopback.bat install.bat uninstall.bat update.bat "
+          ! grep -L $'\r$' check-win/ForzaTuningAgent-win-x64/*.bat | grep .
+          mkdir check-linux && tar -xzf dist/ForzaTuningAgent-linux-x64.tar.gz -C check-linux
+          test -x check-linux/ForzaTuningAgent-linux-x64/ForzaTuningAgent
+          test -x check-linux/ForzaTuningAgent-linux-x64/install.sh
+          check-linux/ForzaTuningAgent-linux-x64/ForzaTuningAgent --version

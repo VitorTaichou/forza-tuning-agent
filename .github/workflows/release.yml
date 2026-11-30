@@ -1,7 +1,7 @@
 name: Release
 
 # Pushing a tag like v0.1.0 builds both binaries and publishes a GitHub release with
-# the binaries, the install scripts and SHA256SUMS. No secrets: only the automatic token.
+# one archive per system and SHA256SUMS. No secrets: only the automatic token.
 on:
   push:
     tags: ['v*']
@@ -32,21 +32,21 @@ jobs:
           for rid in win-x64 linux-x64; do
             dotnet publish src/ForzaTuningAgent -c Release -r "$rid" -p:Version="$VERSION" -o "publish/$rid"
           done
+          chmod +x publish/linux-x64/ForzaTuningAgent
+          test "$(publish/linux-x64/ForzaTuningAgent --version)" = "$VERSION"
 
-      - name: Assemble the release files
-        run: |
-          mkdir dist
-          cp publish/win-x64/ForzaTuningAgent.exe dist/ForzaTuningAgent-win-x64.exe
-          cp publish/linux-x64/ForzaTuningAgent dist/ForzaTuningAgent-linux-x64
-          cp scripts/install.bat scripts/uninstall.bat scripts/enable-loopback.bat dist/
-          cp scripts/install.sh scripts/uninstall.sh dist/
-          chmod +x dist/ForzaTuningAgent-linux-x64 dist/*.sh
-          test "$(dist/ForzaTuningAgent-linux-x64 --version)" = "$VERSION"
-          cd dist
-          sha256sum -- * > SHA256SUMS
-          cat SHA256SUMS
+      - name: Assemble the release archives
+        run: bash build/package.sh publish dist
 
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$TAG" dist/* --title "$TAG" --generate-notes --verify-tag
+        run: |
+          cat > notes.md <<'EOF'
+          **Windows:** download `ForzaTuningAgent-win-x64.zip`, extract it and run `install.bat`.
+
+          **Linux (experimental):** download `ForzaTuningAgent-linux-x64.tar.gz`, extract it and run `./install.sh`.
+
+          Already installed? Search the Start menu for "Update Forza Tuning Agent".
+          EOF
+          gh release create "$TAG" dist/* --title "$TAG" --notes-file notes.md --generate-notes --verify-tag

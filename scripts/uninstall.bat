@@ -7,12 +7,23 @@ rem startup shortcut and deletes its folder. Needs no administrator rights.
 set "EXE=ForzaTuningAgent.exe"
 set "TARGET=%LOCALAPPDATA%\ForzaTuningAgent"
 set "SHORTCUT=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Forza Tuning Agent.lnk"
+set "MENU=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Forza Tuning Agent"
 
+rem A script cannot delete the folder it is running from: when started from the
+rem installed copy, continue from a copy in the temporary folder.
+if /I not "%~dp0"=="%TARGET%\" goto :run
+copy /Y "%~f0" "%TEMP%\ForzaTuningAgent-uninstall.bat" >nul
+if errorlevel 1 goto :run
+cd /d "%TEMP%"
+"%TEMP%\ForzaTuningAgent-uninstall.bat"
+
+:run
 echo Forza Tuning Agent - uninstall
 echo.
 
 taskkill /IM "%EXE%" /F >nul 2>&1
 if exist "%SHORTCUT%" del /F /Q "%SHORTCUT%"
+if exist "%MENU%" rmdir /S /Q "%MENU%"
 
 set "TRIES=0"
 :remove_retry

@@ -1,17 +1,15 @@
 #!/usr/bin/env bash
-# Installs the Forza Tuning Agent for the current user (experimental on Linux).
-# It never uses sudo and writes only to:
+# Installs the Forza Tuning Agent for the current user (experimental on Linux), from the
+# files extracted from the release archive. It downloads nothing and never uses sudo.
+# It writes only to:
 #   ~/.local/bin/forza-tuning-agent                        the program
+#   ~/.local/share/forza-tuning-agent/                     update.sh and uninstall.sh
 #   ~/.config/systemd/user/forza-tuning-agent.service      start with the session
-#
-# If ForzaTuningAgent-linux-x64 is next to this script, that file is installed.
-# Otherwise the latest release is downloaded from GitHub and its SHA-256 is checked.
 set -euo pipefail
 
-repo="VitorTaichou/forza-tuning-agent"
-asset="ForzaTuningAgent-linux-x64"
-base="https://github.com/${repo}/releases/latest/download"
+binary="ForzaTuningAgent"
 bin_dir="${HOME}/.local/bin"
+share_dir="${XDG_DATA_HOME:-${HOME}/.local/share}/forza-tuning-agent"
 unit_dir="${XDG_CONFIG_HOME:-${HOME}/.config}/systemd/user"
 unit="forza-tuning-agent.service"
 source_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -25,47 +23,12 @@ if [ "$(uname -m)" != "x86_64" ]; then
   exit 1
 fi
 
-work="$(mktemp -d)"
-trap 'rm -rf "${work}"' EXIT
-
-fetch() {
-  if command -v curl >/dev/null 2>&1; then
-    curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 -o "$2" "$1"
-  elif command -v wget >/dev/null 2>&1; then
-    wget --quiet --https-only -O "$2" "$1"
-  else
-    echo "curl or wget is required to download the release." >&2
-    return 1
-  fi
-}
-
 echo "Forza Tuning Agent - install"
 
-if [ -f "${source_dir}/${asset}" ]; then
-  echo "Using the ${asset} found next to this script."
-  cp "${source_dir}/${asset}" "${work}/${asset}"
-  if [ -f "${source_dir}/SHA256SUMS" ]; then
-    cp "${source_dir}/SHA256SUMS" "${work}/SHA256SUMS"
-  fi
-else
-  echo "Downloading the latest release from github.com/${repo} ..."
-  fetch "${base}/${asset}" "${work}/${asset}"
-  fetch "${base}/SHA256SUMS" "${work}/SHA256SUMS"
-fi
-
-if [ -f "${work}/SHA256SUMS" ]; then
-  (cd "${work}" && sha256sum --check --ignore-missing --strict --status SHA256SUMS) || {
-    echo "The file does not match its published SHA-256. Nothing was installed." >&2
-    exit 1
-  }
-  # --ignore-missing passes when the file is not listed at all, so require the entry.
-  grep -q "  ${asset}\$" "${work}/SHA256SUMS" || {
-    echo "SHA256SUMS has no entry for ${asset}. Nothing was installed." >&2
-    exit 1
-  }
-  echo "Checksum verified."
-else
-  echo "No SHA256SUMS next to the script: the checksum was not verified."
+if [ ! -f "${source_dir}/${binary}" ]; then
+  echo "${binary} was not found next to this script." >&2
+  echo "Extract the whole archive first, then run install.sh from the extracted folder." >&2
+  exit 1
 fi
 
 has_systemd=false
@@ -78,7 +41,15 @@ if [ "${has_systemd}" = true ]; then
 fi
 
 mkdir -p "${bin_dir}"
-install -m 755 "${work}/${asset}" "${bin_dir}/forza-tuning-agent"
+install -m 755 "${source_dir}/${binary}" "${bin_dir}/forza-tuning-agent"
+
+# Kept with the program, so that it can be updated or removed without the archive.
+mkdir -p "${share_dir}"
+for script in update.sh uninstall.sh; do
+  if [ -f "${source_dir}/${script}" ]; then
+    install -m 755 "${source_dir}/${script}" "${share_dir}/${script}"
+  fi
+done
 
 if [ "${has_systemd}" = true ]; then
   mkdir -p "${unit_dir}"
@@ -104,6 +75,7 @@ else
   echo "systemd user services are not available here: start the agent yourself."
 fi
 
+echo "To update or remove it later: ${share_dir}/update.sh and ${share_dir}/uninstall.sh"
 echo
 echo "Next: in the game, turn Data Out on with IP 127.0.0.1 and port 9999,"
 echo "then open https://forza-tuning.vercel.app and go to Telemetry."
